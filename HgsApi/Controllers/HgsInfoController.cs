@@ -10,10 +10,14 @@ namespace HgsApi.Controllers
     public class HgsInfoController : ControllerBase
     {
         private readonly ApiDbContext _context;
+        private readonly IWebHostEnvironment _environment;
 
-        public HgsInfoController(ApiDbContext context)
+        public HgsInfoController(
+            ApiDbContext context,
+            IWebHostEnvironment environment)
         {
             _context = context;
+            _environment = environment;
         }
 
         [HttpGet]
@@ -42,13 +46,33 @@ namespace HgsApi.Controllers
             return Ok(hgsInfo);
         }
 
+
         [HttpPost]
         public async Task<IActionResult> CreateHgsInfo(HgsInfo hgsInfo)
         {
+            // Step 1: Set initial AI analysis status
+            hgsInfo.AiAnalysisStatus = "Pending";
+
+            // Step 2: Clear AI fields supplied by the client
+            hgsInfo.AiCategory = null;
+            hgsInfo.AiPriority = null;
+            hgsInfo.AiSummary = null;
+            hgsInfo.AiRecommendation = null;
+            hgsInfo.AiDepartment = null;
+            hgsInfo.AiAnalyzedAt = null;
+
+            // Step 3: Save original grievance first
             _context.HgsInfos.Add(hgsInfo);
             await _context.SaveChangesAsync();
-            return CreatedAtAction(nameof(GetHgsInfoById), new { id = hgsInfo.Id }, hgsInfo);
+
+            // Step 4: Return saved grievance
+            return CreatedAtAction(
+                nameof(GetHgsInfoById),
+                new { id = hgsInfo.Id },
+                hgsInfo
+            );
         }
+
 
         [HttpPut("{id:int}")]
         public async Task<IActionResult> UpdateHgsInfo(int id, HgsInfo updatedHgsInfo)
@@ -71,6 +95,51 @@ namespace HgsApi.Controllers
             await _context.SaveChangesAsync();
             return NoContent();
         }
+
+
+        [HttpPost("{id:int}/retry-ai")]
+        public async Task<IActionResult> RetryAiAnalysis(int id)
+        {
+            // Temporary: allow this endpoint only during local development.
+            // Add proper admin authentication before production deployment.
+            if (!_environment.IsDevelopment())
+                return NotFound();
+
+            var grievance = await _context.HgsInfos.FindAsync(id);
+
+            if (grievance == null)
+                return NotFound(new
+                {
+                    message = "Grievance not found."
+                });
+
+            if (grievance.AiAnalysisStatus != "Failed")
+                return BadRequest(new
+                {
+                    message = "Only failed grievances can be retried."
+                });
+
+            // Clear previous AI results
+            grievance.AiCategory = null;
+            grievance.AiPriority = null;
+            grievance.AiSummary = null;
+            grievance.AiRecommendation = null;
+            grievance.AiDepartment = null;
+            grievance.AiAnalyzedAt = null;
+
+            // Add grievance back to background queue
+            grievance.AiAnalysisStatus = "Pending";
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "AI analysis queued successfully.",
+                grievanceId = grievance.Id,
+                aiAnalysisStatus = grievance.AiAnalysisStatus
+            });
+        }
+
 
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteHgsInfo(int id)
