@@ -38,6 +38,15 @@ namespace HgsApi.Data
                 entity.Property(e => e.Mobile).HasColumnName("mobile");
                 entity.Property(e => e.Description).HasColumnName("description");
                 entity.Property(e => e.UserEmail).HasColumnName("useremail");
+
+                // AI Analysis Columns
+                entity.Property(e => e.AiCategory).HasColumnName("ai_category");
+                entity.Property(e => e.AiPriority).HasColumnName("ai_priority");
+                entity.Property(e => e.AiSummary).HasColumnName("ai_summary");
+                entity.Property(e => e.AiRecommendation).HasColumnName("ai_recommendation");
+                entity.Property(e => e.AiDepartment).HasColumnName("ai_department");
+                entity.Property(e => e.AiAnalysisStatus).HasColumnName("ai_analysis_status");
+                entity.Property(e => e.AiAnalyzedAt).HasColumnName("ai_analyzed_at");
             });
         }
     }

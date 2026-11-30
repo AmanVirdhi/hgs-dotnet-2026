@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using HgsApi.Data;
+using HgsApi.Services;
+using HgsApi.BackgroundServices;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +17,9 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddHostedService<GrievanceAnalysisWorker>();
+
+builder.Services.AddHttpClient<IAiService, GeminiService>(); // register GeminiService as the implementation of IAiService
 
 builder.Services.AddDbContext<ApiDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
